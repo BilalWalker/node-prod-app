@@ -1,0 +1,72 @@
+version: '3.9'
+
+services:
+
+  # ── PostgreSQL ─────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: prodapp_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-prodapp}
+      POSTGRES_USER: ${DB_USER:-produser}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-prodpassword}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - '5432:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USER:-produser} -d ${DB_NAME:-prodapp}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Migrations (runs once, then exits) ─────────────────────────────────────
+  migrate:
+    build: .
+    container_name: prodapp_migrate
+    command: node src/db/migrate.js
+    environment:
+      NODE_ENV: production
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-prodapp}
+      DB_USER: ${DB_USER:-produser}
+      DB_PASSWORD: ${DB_PASSWORD:-prodpassword}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # ── Application ────────────────────────────────────────────────────────────
+  app:
+    build: .
+    container_name: prodapp_api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-prodapp}
+      DB_USER: ${DB_USER:-produser}
+      DB_PASSWORD: ${DB_PASSWORD:-prodpassword}
+      DB_POOL_MIN: 2
+      DB_POOL_MAX: 10
+      RATE_LIMIT_WINDOW_MS: 60000
+      RATE_LIMIT_MAX: 100
+    ports:
+      - '${PORT:-3000}:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:3000/health || exit 1']
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
+volumes:
+  postgres_data:
