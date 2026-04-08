@@ -30,4 +30,12 @@ module.exports = {
     windowMs: parseInt(optional('RATE_LIMIT_WINDOW_MS', '60000'), 10),
     max: parseInt(optional('RATE_LIMIT_MAX', '100'), 10),
   },
+
+  jwt: {
+  accessSecret:     required('JWT_ACCESS_SECRET'),
+  refreshSecret:    required('JWT_REFRESH_SECRET'),
+  accessExpiresIn:  optional('JWT_ACCESS_EXPIRES_IN',  '15m'),
+  refreshExpiresIn: optional('JWT_REFRESH_EXPIRES_IN', '7d'),
+  refreshExpiresMs: parseInt(optional('JWT_REFRESH_EXPIRES_MS', String(7 * 24 * 60 * 60 * 1000)), 10),
+},
 };

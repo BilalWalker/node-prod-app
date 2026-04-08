@@ -6,6 +6,9 @@ const userController = require('../controllers/userController');
 const postController = require('../controllers/postController');
 const { validate } = require('../middleware/validate');
 
+const { authenticate } = require('../middleware/authenticate');
+const { authorize }    = require('../middleware/authorize');
+
 const router = Router();
 
 const uuidParam = Joi.object({ id: Joi.string().uuid().required() });
@@ -18,8 +21,9 @@ const createUserSchema = Joi.object({
 });
 
 const updateUserSchema = Joi.object({
-  name: Joi.string().min(2).max(100),
+  name:  Joi.string().min(2).max(100),
   email: Joi.string().email(),
+  role:  Joi.string().valid('user', 'admin'),
 }).min(1);
 
 const createPostSchema = Joi.object({
@@ -33,15 +37,15 @@ const paginationSchema = Joi.object({
 });
 
 // Users CRUD
-router.get('/', validate(paginationSchema, 'query'), userController.list);
-router.post('/', validate(createUserSchema), userController.create);
-router.get('/:id', validate(uuidParam, 'params'), userController.get);
-router.patch('/:id', validate(uuidParam, 'params'), validate(updateUserSchema), userController.update);
-router.delete('/:id', validate(uuidParam, 'params'), userController.remove);
+router.get('/',    authenticate, authorize('admin'), validate(paginationSchema, 'query'), userController.list);
+router.post('/',   authenticate, authorize('admin'), validate(createUserSchema),          userController.create);
+router.get('/:id', authenticate, validate(uuidParam, 'params'),                           userController.get);
+router.patch('/:id', authenticate, validate(uuidParam, 'params'), validate(updateUserSchema), userController.update);
+router.delete('/:id', authenticate, authorize('admin'), validate(uuidParam, 'params'),    userController.remove);
 
 // Nested posts
-router.get('/:userId/posts', validate(userIdParam, 'params'), validate(paginationSchema, 'query'), postController.listByUser);
-router.post('/:userId/posts', validate(userIdParam, 'params'), validate(createPostSchema), postController.create);
-router.delete('/:userId/posts/:id', validate(postIdParam, 'params'), postController.remove);
+router.get('/:userId/posts',       authenticate, validate(userIdParam, 'params'), validate(paginationSchema, 'query'), postController.listByUser);
+router.post('/:userId/posts',      authenticate, validate(userIdParam, 'params'), validate(createPostSchema),          postController.create);
+router.delete('/:userId/posts/:id', authenticate, authorize('admin'), validate(postIdParam, 'params'),                 postController.remove);
 
 module.exports = router;

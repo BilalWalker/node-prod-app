@@ -9,6 +9,7 @@ const env = require('./config/env');
 const logger = require('./config/logger');
 const db = require('./config/database');
 const usersRouter = require('./routes/users');
+const authRouter  = require('./routes/auth');
 const { errorHandler, NotFoundError } = require('./middleware/errorHandler');
 
 const createApp = () => {
@@ -47,6 +48,7 @@ const createApp = () => {
   });
 
   // ── API routes ────────────────────────────────────────────────────────────────
+  app.use('/api/v1/auth',  authRouter); 
   app.use('/api/v1/users', usersRouter);
 
   // ── 404 catch-all ────────────────────────────────────────────────────────────

@@ -5,7 +5,7 @@ const { NotFoundError } = require('../middleware/errorHandler');
 
 const findAll = async ({ limit = 20, offset = 0 } = {}) => {
   const { rows } = await db.query(
-    'SELECT id, name, email, created_at, updated_at FROM users ORDER BY created_at DESC LIMIT $1 OFFSET $2',
+    'SELECT id, name, email, role, created_at, updated_at FROM users ORDER BY created_at DESC LIMIT $1 OFFSET $2',
     [limit, offset]
   );
   const { rows: countRows } = await db.query('SELECT COUNT(*)::int AS total FROM users');
@@ -14,17 +14,19 @@ const findAll = async ({ limit = 20, offset = 0 } = {}) => {
 
 const findById = async (id) => {
   const { rows } = await db.query(
-    'SELECT id, name, email, created_at, updated_at FROM users WHERE id = $1',
+    'SELECT id, name, email, role, created_at, updated_at FROM users WHERE id = $1',
     [id]
   );
   if (!rows[0]) throw new NotFoundError('User');
   return rows[0];
 };
 
-const create = async ({ name, email }) => {
+const create = async ({ name, email, role = 'user' }) => {
   const { rows } = await db.query(
-    'INSERT INTO users (name, email) VALUES ($1, $2) RETURNING id, name, email, created_at, updated_at',
-    [name, email]
+    `INSERT INTO users (name, email, password_hash, role)
+     VALUES ($1, $2, '', $3)
+     RETURNING id, name, email, role, created_at, updated_at`,
+    [name, email, role]
   );
   return rows[0];
 };
@@ -38,6 +40,8 @@ const update = async (id, { name, email }) => {
 
   if (name !== undefined) { fields.push(`name = $${idx++}`); values.push(name); }
   if (email !== undefined) { fields.push(`email = $${idx++}`); values.push(email); }
+  if (role  !== undefined) { fields.push(`role = $${idx++}`);  values.push(role); }
+
 
   if (fields.length === 0) return findById(id);
 
